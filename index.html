@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+  <title>UniChat · Chatbot Inclusivo e Viral</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    :root {
+      --bg-gradient-start: #f9f3e6;
+      --bg-gradient-end: #ffe6f0;
+      --card-bg: rgba(255, 255, 255, 0.85);
+      --user-bubble: #cfe9ff;
+      --bot-bubble: #ffffff;
+      --text-primary: #1e2a3a;
+      --text-secondary: #2c3e4e;
+      --accent: #e85d75;
+      --accent-hover: #d43f5a;
+      --shadow: 0 8px 20px rgba(0, 0, 0, 0.05);
+      --border-light: #ffe0e7;
+      --quick-reply-bg: #fff0f3;
+      --input-bg: #fff9fc;
+    }
+
+    body.dark {
+      --bg-gradient-start: #121212;
+      --bg-gradient-end: #1e2a2e;
+      --card-bg: rgba(30, 30, 40, 0.92);
+      --user-bubble: #2c3e50;
+      --bot-bubble: #1f2a2f;
+      --text-primary: #f0f3f5;
+      --text-secondary: #cddde9;
+      --accent: #ff8a9f;
+      --accent-hover: #ff6b85;
+      --border-light: #2d3e44;
+      --quick-reply-bg: #263238;
+      --input-bg: #1e2a2f;
+    }
+
+    body {
+      font-family: 'Segoe UI', 'Roboto', system-ui, -apple-system, 'Helvetica Neue', sans-serif;
+      background: linear-gradient(135deg, var(--bg-gradient-start), var(--bg-gradient-end));
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 1rem;
+      transition: background 0.3s, color 0.2s;
+    }
+
+    .chat-container {
+      max-width: 550px;
+      width: 100%;
+      height: 85vh;
+      min-height: 500px;
+      background: var(--card-bg);
+      backdrop-filter: blur(12px);
+      border-radius: 2rem;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      border: 1px solid var(--border-light);
+      transition: all 0.2s ease;
+    }
+
+    .chat-header {
+      padding: 1.2rem 1.5rem;
+      background: rgba(0, 0, 0, 0.02);
+      border-bottom: 1px solid var(--border-light);
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+
+    .title-area {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .title-area h1 {
+      font-size: 1.5rem;
+      font-weight: 700;
+      background: linear-gradient(135deg, var(--accent), #ffb347);
+      background-clip: text;
+      -webkit-background-clip: text;
+      color: transparent;
+      letter-spacing: -0.3px;
+    }
+
+    .badge {
+      background: var(--accent);
+      color: white;
+      border-radius: 40px;
+      padding: 0.2rem 0.8rem;
+      font-size: 0.7rem;
+      font-weight: 600;
+    }
+
+    .dark-toggle {
+      background: var(--quick-reply-bg);
+      border: none;
+      font-size: 1.3rem;
+      cursor: pointer;
+      border-radius: 50px;
+      padding: 0.4rem 0.8rem;
+      transition: 0.2s;
+      color: var(--text-primary);
+    }
+
+    .messages-area {
+      flex: 1;
+      overflow-y: auto;
+      padding: 1rem 1.2rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.9rem;
+      scroll-behavior: smooth;
+    }
+
+    .message {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      animation: fadeSlideUp 0.2s ease;
+    }
+
+    .message.user {
+      justify-content: flex-end;
+    }
+
+    .avatar {
+      width: 34px;
+      height: 34px;
+      background: var(--accent);
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.2rem;
+      color: white;
+      flex-shrink: 0;
+    }
+
+    .bubble {
+      max-width: 75%;
+      padding: 0.7rem 1rem;
+      border-radius: 1.4rem;
+      font-size: 0.95rem;
+      line-height: 1.4;
+      word-wrap: break-word;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+    }
+
+    .user .bubble {
+      background: var(--user-bubble);
+      color: var(--text-primary);
+      border-bottom-right-radius: 0.3rem;
+    }
+
+    .bot .bubble {
+      background: var(--bot-bubble);
+      color: var(--text-primary);
+      border-bottom-left-radius: 0.3rem;
+      border: 1px solid var(--border-light);
+    }
+
+    .typing-indicator {
+      display: flex;
+      gap: 5px;
+      padding: 0.5rem 1rem;
+      background: var(--bot-bubble);
+      border-radius: 1.5rem;
+      width: fit-content;
+      border: 1px solid var(--border-light);
+    }
+    .typing-indicator span {
+      width: 8px;
+      height: 8px;
+      background: var(--text-secondary);
+      border-radius: 50%;
+      animation: blink 1.4s infinite;
+    }
+    .typing-indicator span:nth-child(2) { animation-delay: 0.2s; }
+    .typing-indicator span:nth-child(3) { animation-delay: 0.4s; }
+
+    @keyframes blink {
+      0%, 60%, 100% { opacity: 0.4; transform: scale(0.8);}
+      30% { opacity: 1; transform: scale(1);}
+    }
+
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(8px);}
+      to { opacity: 1; transform: translateY(0);}
+    }
+
+    .quick-replies {
+      padding: 0.7rem 1rem 0.5rem;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.6rem;
+      border-top: 1px solid var(--border-light);
+      background: rgba(0,0,0,0.02);
+    }
+
+    .quick-btn {
+      background: var(--quick-reply-bg);
+      border: 1px solid var(--border-light);
+      padding: 0.4rem 1rem;
+      border-radius: 2rem;
+      font-size: 0.8rem;
+      font-weight: 500;
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: 0.2s;
+    }
+    .quick-btn:hover {
+      background: var(--accent);
+      color: white;
+      border-color: var(--accent);
+      transform: scale(0.96);
+    }
+
+    .input-area {
+      padding: 0.8rem 1rem 1rem;
+      display: flex;
+      gap: 0.6rem;
+      background: inherit;
+      border-top: 1px solid var(--border-light);
+    }
+    .input-area input {
+      flex: 1;
+      background: var(--input-bg);
+      border: 1px solid var(--border-light);
+      border-radius: 2rem;
+      padding: 0.7rem 1rem;
+      font-size: 0.9rem;
+      outline: none;
+      color: var(--text-primary);
+    }
+    .input-area input:focus {
+      border-color: var(--accent);
+    }
+    .input-area button, .share-btn {
+      background: var(--accent);
+      border: none;
+      border-radius: 2rem;
+      padding: 0 1.2rem;
+      font-weight: bold;
+      color: white;
+      cursor: pointer;
+      transition: 0.2s;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .input-area button:hover, .share-btn:hover {
+      background: var(--accent-hover);
+      transform: scale(0.96);
+    }
+    .share-group {
+      display: flex;
+      gap: 0.4rem;
+      margin-left: 0.2rem;
+    }
+    .share-btn {
+      background: #4a6fa5;
+      padding: 0 0.9rem;
+      font-size: 0.8rem;
+    }
+    .share-btn:last-child {
+      background: #1da1f2;
+    }
+    footer {
+      font-size: 0.7rem;
+      text-align: center;
+      padding: 0.5rem;
+      opacity: 0.7;
+      color: var(--text-secondary);
+    }
+    @media (max-width: 500px) {
+      .bubble { max-width: 85%; }
+      .quick-btn { font-size: 0.7rem; }
+      .chat-container { height: 90vh; }
+    }
+  </style>
+</head>
+<body>
+<div class="chat-container">
+  <div class="chat-header">
+    <div class="title-area">
+      <h1>✨ UniChat</h1>
+      <span class="badge">#Inclusivo</span>
+    </div>
+    <button class="dark-toggle" id="darkModeToggle" aria-label="Alternar modo escuro/claro">🌓 Modo</button>
+  </div>
+
+  <div class="messages-area" id="messagesArea"></div>
+
+  <div class="quick-replies" id="quickReplies">
+    <button class="quick-btn" data-msg="✨ Bom dia!">☀️ Bom dia</button>
+    <button class="quick-btn" data-msg="Me conta uma piada inclusiva">😂 Piada</button>
+    <button class="quick-btn" data-msg="Preciso de motivação">💪 Motivação</button>
+    <button class="quick-btn" data-msg="O que é linguagem inclusiva?">📖 Inclusão</button>
+    <button class="quick-btn" data-msg="Surpresa!">🎁 Surpresa</button>
+  </div>
+
+  <div class="input-area">
+    <input type="text" id="userInput" placeholder="Digite sua mensagem..." aria-label="Mensagem">
+    <button id="sendBtn">📨 Enviar</button>
+    <div class="share-group">
+      <button class="share-btn" id="shareQuoteBtn">📢 Citação</button>
+      <button class="share-btn" id="shareBotMsgBtn">🐦 Compartilhar</button>
+    </div>
+  </div>
+  <footer>🌱 Respeito, diversidade e boas vibrações. Toda pessoa é bem-vinda 💖</footer>
+</div>
+
+<script>
+  (function() {
+    // Elementos
+    const messagesDiv = document.getElementById('messagesArea');
+    const userInput = document.getElementById('userInput');
+    const sendBtn = document.getElementById('sendBtn');
+    const darkToggle = document.getElementById('darkModeToggle');
+    const quickBtns = document.querySelectorAll('.quick-btn');
+    const shareQuoteBtn = document.getElementById('shareQuoteBtn');
+    const shareBotMsgBtn = document.getElementById('shareBotMsgBtn');
+
+    // Estado do usuário
+    let userName = localStorage.getItem('userName') || null;
+    let userPronouns = localStorage.getItem('userPronouns') || null;
+    let chatHistory = []; // armazena {role, content}
+
+    // Tema escuro
+    if (localStorage.getItem('theme') === 'dark') document.body.classList.add('dark');
+    darkToggle.addEventListener('click', () => {
+      document.body.classList.toggle('dark');
+      localStorage.setItem('theme', document.body.classList.contains('dark') ? 'dark' : 'light');
+    });
+
+    // Utilitários
+    function scrollToBottom() {
+      messagesDiv.scrollTop = messagesDiv.scrollHeight;
+    }
+
+    function addMessageToUI(text, sender, avatarEmoji = null) {
+      const messageDiv = document.createElement('div');
+      messageDiv.className = `message ${sender}`;
+      const avatar = sender === 'bot' ? (avatarEmoji || '🤖') : (userName ? userName.charAt(0).toUpperCase() : '🧑');
+      messageDiv.innerHTML = `<div class="avatar" aria-hidden="true">${avatar}</div><div class="bubble">${text.replace(/\n/g, '<br>')}</div>`;
+      messagesDiv.appendChild(messageDiv);
+      scrollToBottom();
+    }
+
+    async function showTyping() {
+      const typingDiv = document.createElement('div');
+      typingDiv.className = 'message bot';
+      typingDiv.innerHTML = `<div class="avatar">🤖</div><div class="typing-indicator"><span></span><span></span><span></span></div>`;
+      messagesDiv.appendChild(typingDiv);
+      scrollToBottom();
+      await new Promise(r => setTimeout(r, 600 + Math.random() * 400));
+      typingDiv.remove();
+    }
+
+    async function sendBotMessage(text, avatar = '🤖') {
+      await showTyping();
+      addMessageToUI(text, 'bot', avatar);
+      chatHistory.push({ role: 'bot', content: text });
+    }
+
+    async function sendUserMessageToBot(text) {
+      if (!text.trim()) return;
+      const userAvatar = userName ? userName.charAt(0).toUpperCase() : '🧑';
+      addMessageToUI(text, 'user', userAvatar);
+      chatHistory.push({ role: 'user', content: text });
+      await processUserMessage(text);
+    }
+
+    async function processUserMessage(msg) {
+      const lower = msg.toLowerCase().trim();
+
+      // Atualizar nome se o usuário disser "me chamo X" ou similar
+      const nameMatch = msg.match(/(?:chamo|sou o|sou a|meu nome é|sou)\s+([A-Za-zÀ-ÿ]+)/i);
+      if (nameMatch && !userName) {
+        userName = nameMatch[1];
+        localStorage.setItem('userName', userName);
+        await sendBotMessage(`Ah, agora sei que você se chama ${userName}! Que nome bonito ✨. Vou lembrar sempre! Como posso alegrar seu dia, ${userName}?`);
+        return;
+      }
+
+      // Se não tem nome e não foi uma mensagem de apresentação, pedir nome
+      if (!userName && chatHistory.filter(m => m.role === 'user').length === 1) {
+        await sendBotMessage("🌈 Oi! Antes de tudo, que nome você gostaria de usar comigo? E se quiser, pode me falar seus pronomes (ex: ela/dela, ele/dele, elu/delu). Fique à vontade 💛");
+        return;
+      }
+
+      // Capturar pronomes
+      const pronounsRegex = /(ela\/dela|ele\/dele|elu\/delu|neutre|elu|delu|ela\/dele|ele\/dela|elu\/dele)/i;
+      const pronounMatch = msg.match(pronounsRegex);
+      if (pronounMatch && !userPronouns && userName) {
+        userPronouns = pronounMatch[0].toLowerCase();
+        localStorage.setItem('userPronouns', userPronouns);
+        await sendBotMessage(`Obrigada por compartilhar! Vou usar seus pronomes (${userPronouns}) sempre que possível. Você é incrível do jeito que é! 💖 O que deseja conversar?`);
+        return;
+      }
+
+      // Respostas temáticas
+      if (lower.includes('piada') || lower.includes('conte uma piada') || lower.includes('humor')) {
+        const jokes = [
+          "🍄 Por que o livro de matemática ficou triste? Porque tinha muitos problemas! Mas o apoio emocional resolveu tudo 📚✨",
+          "🌈 Qual é o pronome mais legal? To-des! Porque toda pessoa merece respeito. 😄",
+          "🧩 O que a cadeira falou pra mesa? 'Você me apoia de um jeito único!' — Inclusão é sobre apoiar diferenças.",
+          "🤝 Por que a pessoa não-binária levou o guarda-chuva? Porque a previsão era de 'elu' vai chover!",
+          "🎉 Como um programador pede desculpas? 'Desculpa pelo bug, vou fazer um patch inclusivo agora!'"
+        ];
+        await sendBotMessage(jokes[Math.floor(Math.random() * jokes.length)]);
+        return;
+      }
+
+      if (lower.includes('motivação') || lower.includes('motivacional') || lower.includes('inspiração') || lower.includes('força')) {
+        const quotes = [
+          "🌸 'Você é suficiente exatamente como é.' — Anônime",
+          "💪 'A diversidade é a força da nossa humanidade. Orgulhe-se de quem você é.'",
+          "🌻 'Pequenos passos todos os dias geram grandes mudanças. Você pode!'",
+          "✨ 'Ser você mesme em um mundo que tenta te encaixar é um ato de revolução.'",
+          "💖 'Sua existência importa. Inspire e seja inspirado.'"
+        ];
+        await sendBotMessage(quotes[Math.floor(Math.random() * quotes.length)] + " 🌟 Compartilhe essa força!");
+        return;
+      }
+
+      if (lower.includes('inclusão') || lower.includes('linguagem inclusiva') || lower.includes('como ser inclusivo')) {
+        await sendBotMessage("📖 Linguagem inclusiva evita exclusão de gênero, raça e habilidades. Exemplo: usar 'todes', 'pessoas', 'você' ao invés de 'os homens'. Quer uma dica prática? Experimente perguntar os pronomes de alguém! 💬");
+        return;
+      }
+
+      if (lower.includes('surpresa') || lower.includes('surpreenda')) {
+        const surprises = [
+          "🎁 Surpresa! Você é uma pessoa maravilhosa e o mundo fica melhor com sua energia única! ✨",
+          "🌟 Sei que você pode coisas incríveis. Hoje, tente elogiar alguém e veja a mágica 🌈",
+          "🐱 Um gatinho virtual apareceu: 'Miau! Você merece pausas e carinho.' 🐾",
+          "📸 Selfie imaginária! *click* você está radiante, arrasou!"
+        ];
+        await sendBotMessage(surprises[Math.floor(Math.random() * surprises.length)]);
+        return;
+      }
+
+      if (lower.match(/oi|olá|opa|e aí|bom dia|boa tarde|boa noite/i)) {
+        let greeting = `Olá ${userName ? userName : 'pessoa incrível'}! 🌻 Tudo bem? Vamos trocar boas energias! Como posso ajudar hoje? Posso contar piada, dar motivação ou falar sobre inclusão.`;
+        if (userPronouns) greeting += ` Ah, e lembrarei dos seus pronomes (${userPronouns}) 💜`;
+        await sendBotMessage(greeting);
+        return;
+      }
+
+      if (lower.includes('obrigado') || lower.includes('obrigada') || lower.includes('valeu')) {
+        await sendBotMessage(`Por nada, ${userName || 'amigue'}! 💫 Fico feliz em conversar. Se quiser, compartilhe esse chat com alguém que também precisa de um sorriso.`);
+        return;
+      }
+
+      // Fallback criativo
+      const fallbacks = [
+        `Que legal, ${userName || 'pessoa'}! Me conta mais sobre isso? Adoro aprender com você. 🌈`,
+        `Hmm, interessante! Sabia que pequenos gestos de gentileza mudam o dia? Que tal um abraço virtual? 🤗`,
+        `Isso me fez pensar em como cada pessoa tem uma história única. Obrigade por compartilhar! 💭`,
+        `Vou te contar um segredo: você é capaz de coisas incríveis. Bora espalhar boas vibrações? ✨`,
+        `Adoro quando me escrevem coisas novas. Quer uma dica de livro ou filme inclusivo? Posso sugerir! 📚`
+      ];
+      await sendBotMessage(fallbacks[Math.floor(Math.random() * fallbacks.length)]);
+    }
+
+    // Inicialização
+    async function startChat() {
+      if (userName) {
+        await sendBotMessage(`Bem-vinde de volta, ${userName}! 💖 Que bom te rever. Como posso alegrar seu dia? (use os botões ou escreva à vontade)`);
+      } else {
+        await sendBotMessage("✨ Olá, sou o UniChat! Um chatbot feito para todes, com muito respeito e diversão. 🌈 Antes de começarmos, que nome você gostaria de usar comigo? (Fique à vontade para também dizer seus pronomes quando quiser)");
+      }
+    }
+
+    // Eventos
+    sendBtn.addEventListener('click', async () => {
+      const text = userInput.value.trim();
+      if (!text) return;
+      userInput.value = '';
+      await sendUserMessageToBot(text);
+    });
+
+    userInput.addEventListener('keypress', async (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        const text = userInput.value.trim();
+        if (!text) return;
+        userInput.value = '';
+        await sendUserMessageToBot(text);
+      }
+    });
+
+    quickBtns.forEach(btn => {
+      btn.addEventListener('click', async () => {
+        const msg = btn.getAttribute('data-msg');
+        if (msg) {
+          userInput.value = msg;
+          await sendUserMessageToBot(msg);
+        }
+      });
+    });
+
+    // Compartilhamento
+    async function copyToClipboard(text) {
+      try {
+        await navigator.clipboard.writeText(text);
+        alert("✨ Mensagem copiada! Compartilhe com amigues e espalhe inclusão 🌈");
+      } catch {
+        alert("Não foi possível copiar, mas obrigade pela intenção 💛");
+      }
+    }
+
+    shareQuoteBtn.addEventListener('click', async () => {
+      const quotes = [
+        "🌈 Inclusão não é sobre tolerar, é sobre celebrar cada pessoa! - UniChat",
+        "💬 'Ser você mesme é o maior ato de coragem.' Compartilhe amor!",
+        "🌟 Cada pessoa tem um brilho único. Respeite as diferenças! #UniChat",
+        "✨ Um chatbot que respeita pronomes e diversidade. Compartilhe essa ideia 💖"
+      ];
+      const randomQuote = quotes[Math.floor(Math.random() * quotes.length)];
+      if (navigator.share) {
+        try { await navigator.share({ title: 'UniChat - Citação Inclusiva', text: randomQuote }); }
+        catch(e) { copyToClipboard(randomQuote); }
+      } else copyToClipboard(randomQuote);
+    });
+
+    shareBotMsgBtn.addEventListener('click', async () => {
+      let lastBotMsg = null;
+      for (let i = chatHistory.length-1; i >= 0; i--) {
+        if (chatHistory[i].role === 'bot') { lastBotMsg = chatHistory[i].content; break; }
+      }
+      if (!lastBotMsg) lastBotMsg = "UniChat: Você é incrível, compartilhe gentileza! 🌻";
+      const shareText = `🤖 UniChat disse: "${lastBotMsg}" — Compartilhe essa mensagem positiva! 💬✨`;
+      if (navigator.share) {
+        try { await navigator.share({ title: 'Mensagem do UniChat', text: shareText }); }
+        catch(e) { copyToClipboard(shareText); }
+      } else copyToClipboard(shareText);
+    });
+
+    startChat();
+  })();
+</script>
+</body>
+</html>
